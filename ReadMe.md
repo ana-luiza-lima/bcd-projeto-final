@@ -22,6 +22,94 @@ As regras de negócio descritas abaixo definem as restrições estruturais, oper
 
 10. **Cálculo Dinâmico de Métricas Derivadas (`JOGO` e `USUARIO`):** A nota média de um jogo (`nota_media`) e a pontuação total de experiência de um usuário (`xp_total`) não são informadas manualmente, sendo obtidas dinamicamente a partir da média das avaliações registradas na biblioteca e da soma dos `pontos_xp` das conquistas desbloqueadas, respectivamente.
 
+# Dicionário de Dados
+
+**Legenda:** PK = chave primária; FK = chave estrangeira; NN = `NOT NULL`; UK = valor único.
+
+## USUARIO
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_usuario` | `INT UNSIGNED` | PK, NN | Identificador do usuário. |
+| `nickname` | `VARCHAR(50)` | NN, UK | Apelido do usuário. |
+| `email` | `VARCHAR(255)` | NN, UK | E-mail do usuário. |
+| `senha_hash` | `VARCHAR(255)` | NN | Hash da senha. |
+| `data_cadastro` | `DATETIME` | NN, padrão: data e hora atuais | Data do cadastro. |
+| `saldo_carteira` | `DECIMAL(12,2)` | NN, padrão: 0,00; não negativo | Saldo da carteira. |
+
+## EMPRESA
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_empresa` | `INT UNSIGNED` | PK, NN | Identificador da empresa. |
+| `nome` | `VARCHAR(150)` | NN, UK | Nome da empresa. |
+
+## JOGO
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_jogo` | `INT UNSIGNED` | PK, NN | Identificador do jogo. |
+| `titulo` | `VARCHAR(200)` | NN | Título do jogo. |
+| `data_lancamento` | `DATE` | NN | Data de lançamento. |
+| `preco_base` | `DECIMAL(10,2)` | NN, não negativo | Preço atual de catálogo. |
+| `id_empresa` | `INT UNSIGNED` | NN, FK → `EMPRESA.id_empresa` | Empresa desenvolvedora. |
+| `id_jogo_base` | `INT UNSIGNED` | Aceita `NULL`; FK → `JOGO.id_jogo` | Jogo base ao qual a DLC está vinculada. |
+
+## GENERO
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_genero` | `INT UNSIGNED` | PK, NN | Identificador do gênero. |
+| `nome` | `VARCHAR(80)` | NN, UK | Nome do gênero. |
+
+## JOGO_GENERO
+
+A PK é composta por `(id_jogo, id_genero)`.
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_jogo` | `INT UNSIGNED` | Parte da PK, NN; FK → `JOGO.id_jogo` | Jogo classificado. |
+| `id_genero` | `INT UNSIGNED` | Parte da PK, NN; FK → `GENERO.id_genero` | Gênero associado ao jogo. |
+
+## CONQUISTA
+
+A PK é composta por `(id_jogo, id_conquista)`.
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_jogo` | `INT UNSIGNED` | Parte da PK, NN; FK → `JOGO.id_jogo`, com exclusão em cascata | Jogo ao qual a conquista pertence. |
+| `id_conquista` | `INT UNSIGNED` | Parte da PK, NN | Identificador da conquista dentro do jogo. |
+| `titulo` | `VARCHAR(150)` | NN | Título da conquista. |
+| `pontos_xp` | `INT UNSIGNED` | NN | Pontos de experiência concedidos. |
+
+## BIBLIOTECA
+
+A PK é composta por `(id_usuario, id_jogo)`.
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_usuario` | `INT UNSIGNED` | Parte da PK, NN; FK → `USUARIO.id_usuario` | Usuário proprietário. |
+| `id_jogo` | `INT UNSIGNED` | Parte da PK, NN; FK → `JOGO.id_jogo` | Jogo adquirido. |
+| `data_compra` | `DATETIME` | NN, padrão: data e hora atuais | Data da compra. |
+| `preco_pago` | `DECIMAL(10,2)` | NN, não negativo | Valor pago na compra. |
+| `horas_jogadas` | `DECIMAL(10,2)` | NN, padrão: 0,00; não negativo | Horas jogadas pelo usuário. |
+| `nota_avaliacao` | `TINYINT UNSIGNED` | Aceita `NULL`; quando preenchida, de 1 a 5 | Avaliação opcional do jogo. |
+
+## USUARIO_CONQUISTA
+
+A PK é composta por `(id_usuario, id_jogo, id_conquista)`.
+
+| Campo | Tipo | Restrições | Descrição |
+|---|---|---|---|
+| `id_usuario` | `INT UNSIGNED` | Parte da PK, NN e da FK composta para `BIBLIOTECA` | Usuário que desbloqueou a conquista. |
+| `id_jogo` | `INT UNSIGNED` | Parte da PK, NN e das duas FKs compostas | Jogo da conquista. |
+| `id_conquista` | `INT UNSIGNED` | Parte da PK, NN e da FK composta para `CONQUISTA` | Conquista desbloqueada. |
+| `data_desbloqueio` | `DATETIME` | NN, padrão: data e hora atuais | Data do desbloqueio. |
+
+As FKs compostas são `(id_usuario, id_jogo)` → `BIBLIOTECA` e `(id_jogo, id_conquista)` → `CONQUISTA`; ambas têm exclusão em cascata.
+
+**Atributos derivados:** `xp_total` e `nota_media` aparecem no MER, mas não são colunas físicas. São calculados, respectivamente, pela soma dos pontos das conquistas desbloqueadas e pela média das avaliações.
+
 # Iniciar o projeto
 
 #### Subir o container
@@ -47,3 +135,7 @@ As regras de negócio descritas abaixo definem as restrições estruturais, oper
 #### Ver as tabelas
 
 - SHOW TABLES;
+
+#### Apagar o container e os volumes
+
+- docker compose down -v

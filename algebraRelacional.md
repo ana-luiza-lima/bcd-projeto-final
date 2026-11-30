@@ -9,11 +9,11 @@
 )
 ```
 
-## Jogos base (sem DLCs) publicados pela 'Valve' com preço até R$ 100,00
+## Jogos base (sem DLCs) publicados pela 'Massive Monster' com preço até R$ 30,00
 
 ```
 π JOGO.titulo, JOGO.preco_base (
-  σ EMPRESA.nome = 'Valve' ∧ JOGO.preco_base ≤ 100 ∧ JOGO.id_jogo_base = null (
+  σ EMPRESA.nome = 'Massive Monster' ∧ JOGO.preco_base ≤ 30 ∧ JOGO.id_jogo_base = null (
     EMPRESA ⋈ EMPRESA.id_empresa = JOGO.id_empresa JOGO
   )
 )
